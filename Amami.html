@@ -132,6 +132,19 @@ textarea{resize:vertical;font-family:'Courier New',monospace;font-size:.9rem;lin
 .output-section textarea{width:100%;border:none;background:transparent;color:var(--text);padding:.8rem 1rem;height:220px;resize:vertical}
 .toast-box{position:fixed;top:1rem;right:1rem;z-index:9999;display:flex;flex-direction:column;gap:.5rem}
 .toast{padding:.6rem 1rem;border-radius:8px;font-size:.92rem;font-weight:500;background:var(--bg3);border:1px solid var(--border);box-shadow:0 4px 16px var(--shadow);color:var(--text);transform:translateX(120%);transition:transform .35s cubic-bezier(.22,1,.36,1)}
+.img-send-card{margin-top:1rem;border:1px solid var(--border);border-radius:10px;padding:1rem;background:var(--bg2)}
+.img-send-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.img-send-file{display:none}
+.img-send-pick{padding:.3rem .7rem;font-size:.88rem;font-weight:600;border:1px solid var(--border);border-radius:5px;background:var(--panel);color:var(--text);cursor:pointer;font-family:inherit;transition:all .25s;display:flex;align-items:center;gap:.35rem;white-space:nowrap}
+.img-send-pick:hover{border-color:var(--accent2);color:var(--accent2)}
+.img-send-thumb{width:34px;height:34px;object-fit:cover;border-radius:4px;border:1px solid var(--border);display:none;background:#fff}
+.img-send-name{font-size:.82rem;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
+.img-send-dest{margin-left:auto;display:flex;align-items:center;gap:.4rem}
+.img-send-dest label{font-size:.82rem;color:var(--text3);font-weight:600}
+.img-send-select{padding:.3rem .5rem;font-family:inherit;font-size:.85rem;border:1px solid var(--border);border-radius:5px;background:var(--panel);color:var(--text)}
+.img-send-btn{padding:.3rem .75rem;font-size:.88rem;font-weight:600;border:1px solid var(--accent);border-radius:5px;background:var(--accent);color:#fff;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:.35rem;white-space:nowrap}
+.img-send-btn:hover{background:var(--accent2)}
+.img-send-btn:disabled{opacity:.45;cursor:not-allowed;pointer-events:none}
 .toast.show{transform:translateX(0)}.toast.success{border-left:3px solid var(--success)}.toast.error{border-left:3px solid var(--error)}.toast.info{border-left:3px solid var(--accent2)}
 select option.sep{color:var(--text3);font-style:italic;pointer-events:none}
 .graph-desc{font-size:.82rem;color:var(--text3);margin-bottom:.15rem;line-height:1.35}
@@ -206,6 +219,7 @@ select option.sep{color:var(--text3);font-style:italic;pointer-events:none}
 <div class="output-head"><span class="ctrl-label">Generated Commands</span><span class="line-count" id="line-count">0 lines</span><span class="edit-hint" style="margin:0"><i class="fa-solid fa-pen-to-square" style="margin-right:.3rem"></i>Editable — modify the commands below before saving or sending</span></div>
 <textarea id="output-text" placeholder="Output will appear here..."></textarea>
 <div class="send-bar"><a class="out-btn download" id="download-link" download="output.xst" href="#"><i class="fa-solid fa-download"></i> Save .XST</a><button class="out-btn" id="copy-btn"><i class="fa-solid fa-copy"></i> Copy</button><button class="send-btn" id="send-btn"><i class="fa-solid fa-paper-plane"></i> Send to Server</button><div class="send-addr-wrap"><input type="text" id="server-addr" value="localhost:9000" placeholder="IP:Port" spellcheck="false" autocomplete="off"></div><span class="conn-status wait" id="conn-status"><span class="rspinner"></span> Connecting...</span><span class="send-status" id="send-status"></span><span class="srv-info" id="srv-info" style="display:none"><span id="si-ver"><i class="fa-solid fa-paintbrush"></i><b></b></span><span id="si-cpu"><i class="fa-solid fa-microchip"></i><b></b></span><span id="si-gpu"><i class="fa-solid fa-display"></i><b></b></span><span id="si-ram"><i class="fa-solid fa-memory"></i><b></b></span></span></div>
+<div class="img-send-card"><div class="img-send-row"><input type="file" id="img-file" class="img-send-file" accept="image/*"><button class="img-send-pick" id="img-pick"><i class="fa-solid fa-image"></i> Select Image</button><img id="img-thumb" class="img-send-thumb" alt=""><span class="img-send-name" id="img-name">No file selected</span><span class="img-send-dest"><label for="img-dest">Target</label><select id="img-dest" class="img-send-select"><option value="-1">Underlay</option><option value="0">Layer 0</option><option value="1">Layer 1</option><option value="2">Layer 2</option></select></span><button class="img-send-btn" id="img-send-btn" disabled><i class="fa-solid fa-upload"></i> Send Image</button></div></div>
 <div class="render-result" id="render-result" style="display:none">
 <div class="render-head"><span class="ctrl-label"><i class="fa-solid fa-image" style="margin-right:.3rem;color:var(--accent2)"></i>Rendered Paper</span><span style="display:flex;align-items:center;gap:.9rem;flex-wrap:wrap"><span class="render-status" id="sent-time"></span><span class="render-status" id="render-status"></span></span></div>
 <img id="render-image" alt="Rendered digital paper output" />
@@ -405,7 +419,23 @@ setTimeout(function(){setSS('')},5000);finishJob()}
  $('send-btn').addEventListener('click',sendToEx);
  $('server-addr').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();sendToEx()}});
  $('server-addr').addEventListener('change',function(){sSet(STOR+'server_addr',this.value.trim())});
-function saveSt(){sSet(STOR+'brush_size',$('brush-size').value);sSet(STOR+'canvas_extent',$('canvas-extent').value);sSet(STOR+'sample_rate',$('sample-rate').value);sSet(STOR+'tilt_y',String(tiltY));sSet(STOR+'tilt_x',String(tiltX));sSet(STOR+'align_tilt',alignTiltToStroke?'1':'0')}
+/* --- Send Image to Expresii (mirrors Expresii Command Console /upload-image) ---
+   Reference: draw file to canvas -> PNG -> base64; POST /upload-image JSON
+   { image: base64PNG, destination: int }  (-1 = Underlay, 0+ = layers) --- */
+var imgSelectedFile=null;
+function imgHandleSelect(ev){var f=ev.target.files&&ev.target.files[0];var btn=$('img-send-btn'),name=$('img-name'),thumb=$('img-thumb');
+if(f){imgSelectedFile=f;name.textContent=f.name;btn.disabled=false;var rd=new FileReader();rd.onload=function(e){thumb.src=e.target.result;thumb.style.display='block'};rd.readAsDataURL(f)}
+else{imgSelectedFile=null;name.textContent='No file selected';btn.disabled=true;thumb.src='';thumb.style.display='none'}}
+function imgSendToEx(){var f=imgSelectedFile;if(!f){toast('Select an image first','error');return}
+var addr=$('server-addr').value.trim();if(!addr){toast('Enter server address','error');return}if(addr.indexOf(':')===-1)addr+=':9000';
+var dest=parseInt($('img-dest').value,10);var btn=$('img-send-btn');btn.disabled=true;btn.innerHTML='<span class="rspinner"></span> Uploading...';
+setSS('Uploading image to '+addr+'...','wait');
+var rd=new FileReader();rd.onload=function(e){var im=new Image();im.onload=function(){var cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext('2d').drawImage(im,0,0);var b64=cv.toDataURL('image/png').split(',')[1];
+fetch((location.host&&addr===location.host?'':'http://'+addr)+'/upload-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:b64,destination:dest})}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(d){if(d.status==='done'||d.error===undefined){setSS('Image applied \u2713','ok');toast('Image sent to '+(dest===-1?'Underlay':'Layer '+dest),'success')}else{throw new Error(d.error||'Upload failed')}}).catch(function(err){console.error('img upload',err);setSS('Image error: '+err.message,'err');toast('Image send failed','error')}).then(function(){btn.disabled=!!imgSelectedFile;btn.innerHTML='<i class=\"fa-solid fa-upload\"></i> Send Image'})};im.src=e.target.result};rd.readAsDataURL(f)}
+$('img-pick').onclick=function(){$('img-file').click()};
+$('img-file').onchange=imgHandleSelect;
+$('img-send-btn').onclick=imgSendToEx;
+function saveSt(){sSet(STOR+'brush_size',$('brush-size').value);sSet(STOR+'canvas-extent',$('canvas-extent').value);sSet(STOR+'sample_rate',$('sample-rate').value);sSet(STOR+'tilt_y',String(tiltY));sSet(STOR+'tilt_x',String(tiltX));sSet(STOR+'align_tilt',alignTiltToStroke?'1':'0')}
 ['brush-size','canvas-extent','sample-rate'].forEach(function(id){$(id).addEventListener('change',saveSt)});
 function loadSt(){var v;if(v=sGet(STOR+'brush_size'))$('brush-size').value=v;if(v=sGet(STOR+'canvas_extent'))$('canvas-extent').value=v;if(v=sGet(STOR+'sample_rate'))$('sample-rate').value=v;if(v=sGet(STOR+'tilt_y'))tiltY=parseFloat(v)||0;if(v=sGet(STOR+'tilt_x'))tiltX=parseFloat(v)||0;if(sGet(STOR+'align_tilt')==='1'){$('align-tilt').checked=true;alignTiltToStroke=true}var sa=sGet(STOR+'server_addr');if(sa)$('server-addr').value=sa}
 document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('process-btn').click()}});
