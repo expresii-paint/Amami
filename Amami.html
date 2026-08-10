@@ -181,6 +181,20 @@ select option.sep{color:var(--text3);font-style:italic;pointer-events:none}
 .srv-info{display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap;margin-left:auto;font-size:.82rem;color:var(--text3)}
 .srv-info span i{color:var(--accent2);margin-right:.3rem}
 .srv-info b{color:var(--text2);font-weight:500}
+.host-row{display:flex;align-items:center;gap:.6rem;margin:.4rem 0 .2rem}
+.host-label{font-size:.85rem;color:var(--text3);font-weight:600;white-space:nowrap}
+.state-card{margin-top:.6rem;border:1px solid var(--border);border-radius:8px;padding:.6rem .8rem;background:var(--bg2);display:none}
+.state-card.show{display:block}
+.state-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.45rem}
+.state-head .ctrl-label{margin-bottom:0}
+.state-btn{padding:.25rem .6rem;font-size:.82rem;font-weight:600;border:1px solid var(--border);border-radius:5px;background:var(--panel);color:var(--text2);cursor:pointer;font-family:inherit;transition:all .25s;display:flex;align-items:center;gap:.3rem;white-space:nowrap}
+.state-btn:hover{border-color:var(--accent2);color:var(--accent2)}
+.state-btn:disabled{opacity:.5;cursor:wait}
+.state-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:.4rem .8rem}
+.state-field{display:flex;flex-direction:column;gap:.1rem}
+.state-field .k{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text3)}
+.state-field .v{font-size:.92rem;font-weight:600;color:var(--text2);font-variant-numeric:tabular-nums}
+.state-field .v.warn{color:var(--error)}
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 </head>
@@ -218,12 +232,21 @@ select option.sep{color:var(--text3);font-style:italic;pointer-events:none}
 <section class="output-section" id="output-section">
 <div class="output-head"><span class="ctrl-label">Generated Commands</span><span class="line-count" id="line-count">0 lines</span><span class="edit-hint" style="margin:0"><i class="fa-solid fa-pen-to-square" style="margin-right:.3rem"></i>Editable — modify the commands below before saving or sending</span></div>
 <textarea id="output-text" placeholder="Output will appear here..."></textarea>
-<div class="send-bar"><a class="out-btn download" id="download-link" download="output.xst" href="#"><i class="fa-solid fa-download"></i> Save .XST</a><button class="out-btn" id="copy-btn"><i class="fa-solid fa-copy"></i> Copy</button><button class="send-btn" id="send-btn"><i class="fa-solid fa-paper-plane"></i> Send to Server</button><div class="send-addr-wrap"><input type="text" id="server-addr" value="localhost:9000" placeholder="IP:Port" spellcheck="false" autocomplete="off"></div><span class="conn-status wait" id="conn-status"><span class="rspinner"></span> Connecting...</span><span class="send-status" id="send-status"></span><span class="srv-info" id="srv-info" style="display:none"><span id="si-ver"><i class="fa-solid fa-paintbrush"></i><b></b></span><span id="si-cpu"><i class="fa-solid fa-microchip"></i><b></b></span><span id="si-gpu"><i class="fa-solid fa-display"></i><b></b></span><span id="si-ram"><i class="fa-solid fa-memory"></i><b></b></span></span></div>
-<div class="img-send-card"><div class="img-send-row"><input type="file" id="img-file" class="img-send-file" accept="image/*"><button class="img-send-pick" id="img-pick"><i class="fa-solid fa-image"></i> Select Image</button><img id="img-thumb" class="img-send-thumb" alt=""><span class="img-send-name" id="img-name">No file selected</span><span class="img-send-dest"><label for="img-dest">Target</label><select id="img-dest" class="img-send-select"><option value="-1">Underlay</option><option value="0">Layer 0</option><option value="1">Layer 1</option><option value="2">Layer 2</option></select></span><button class="img-send-btn" id="img-send-btn" disabled><i class="fa-solid fa-upload"></i> Send Image</button></div></div>
+<div class="send-bar"><a class="out-btn download" id="download-link" download="output.xst" href="#"><i class="fa-solid fa-download"></i> Save .XST</a><button class="out-btn" id="copy-btn"><i class="fa-solid fa-copy"></i> Copy</button><button class="send-btn" id="send-btn"><i class="fa-solid fa-paper-plane"></i> Send to Server</button><span class="send-status" id="send-status"></span></div>
 <div class="render-result" id="render-result" style="display:none">
 <div class="render-head"><span class="ctrl-label"><i class="fa-solid fa-image" style="margin-right:.3rem;color:var(--accent2)"></i>Rendered Paper</span><span style="display:flex;align-items:center;gap:.9rem;flex-wrap:wrap"><span class="render-status" id="sent-time"></span><span class="render-status" id="render-status"></span></span></div>
 <img id="render-image" alt="Rendered digital paper output" />
 </div>
+</section>
+<section class="ctrl-section" id="server-info-panel">
+<div class="section-head"><span class="ctrl-label"><i class="fa-solid fa-server" style="margin-right:.3rem;color:var(--accent2)"></i>Expresii Host</span><span class="conn-status wait" id="conn-status"><span class="rspinner"></span> Connecting...</span></div>
+<div class="host-row"><label for="server-addr" class="host-label">Server URL</label><div class="send-addr-wrap" style="flex:1 1 200px"><input type="text" id="server-addr" value="localhost:9000" placeholder="IP:Port" spellcheck="false" autocomplete="off"></div></div>
+<span class="srv-info" id="srv-info" style="display:none;margin-left:0"><span id="si-ver"><i class="fa-solid fa-paintbrush"></i><b></b></span><span id="si-cpu"><i class="fa-solid fa-microchip"></i><b></b></span><span id="si-gpu"><i class="fa-solid fa-display"></i><b></b></span><span id="si-ram"><i class="fa-solid fa-memory"></i><b></b></span></span>
+<div class="state-card" id="state-card" style="margin-top:.6rem"><div class="state-head"><span class="ctrl-label"><i class="fa-solid fa-server" style="margin-right:.3rem;color:var(--accent2)"></i>Server State</span><button class="state-btn" id="state-btn"><i class="fa-solid fa-rotate"></i> Get State</button></div><div class="state-grid"><div class="state-field"><span class="k">Paper</span><span class="v" id="st-paper">—</span></div><div class="state-field"><span class="k">Layer</span><span class="v" id="st-layer">—</span></div><div class="state-field"><span class="k">Wetness</span><span class="v" id="st-wet">—</span></div><div class="state-field"><span class="k">Brush Size</span><span class="v" id="st-bs">—</span></div><div class="state-field"><span class="k">Scratch</span><span class="v" id="st-scr">—</span></div></div></div>
+</section>
+<section class="ctrl-section" id="img-send-panel">
+<div class="section-head"><span class="ctrl-label"><i class="fa-solid fa-image" style="margin-right:.3rem;color:var(--accent2)"></i>Send Image to Expresii</span><span class="img-send-hint" id="img-send-hint" style="font-size:.8rem;color:var(--text3)"></span></div>
+<div class="img-send-card" style="margin-top:0;border:none;padding:0;background:transparent"><div class="img-send-row"><input type="file" id="img-file" class="img-send-file" accept="image/*"><button class="img-send-pick" id="img-pick"><i class="fa-solid fa-image"></i> Select Image</button><img id="img-thumb" class="img-send-thumb" alt=""><span class="img-send-name" id="img-name">No file selected</span><span class="img-send-dest"><label for="img-dest">Target</label><select id="img-dest" class="img-send-select"><option value="-1">Underlay</option><option value="0">Layer 0</option><option value="1">Layer 1</option><option value="2">Layer 2</option></select></span><button class="img-send-btn" id="img-send-btn" disabled><i class="fa-solid fa-upload"></i> Send Image</button></div></div>
 </section>
 </div>
 <script>
@@ -374,18 +397,38 @@ function shortenGpu(s){return s?s.replace(/\(TM\)\s*/gi,' ').replace(/\bGeForce\
 function srvAddr(){var a=$('server-addr').value.trim();if(a&&a.indexOf(':')===-1)a+=':9000';return a}
 function infoBase(){var a=srvAddr();return(location.host&&a===location.host)?'':'http://'+a}
 function setConn(state,msg){var e=$('conn-status');e.className='conn-status '+state;e.innerHTML=msg}
-function loadServerInfo(){var a=srvAddr();if(!a){setConn('err','<i class="fa-solid fa-circle-xmark"></i> No server address');$('srv-info').style.display='none';return}
+var serverConnected=false;
+function refreshImgBtn(){var f=imgSelectedFile,btn=$('img-send-btn');if(f&&serverConnected){btn.disabled=false;$('img-send-hint').textContent='Ready — server connected'}else if(f&&!serverConnected){btn.disabled=true;$('img-send-hint').textContent='Connect to a server first'}else{btn.disabled=true;$('img-send-hint').textContent=serverConnected?'Select an image':'Connect to a server first'}}
+function loadServerInfo(){var a=srvAddr();if(!a){setConn('err','<i class="fa-solid fa-circle-xmark"></i> No server address');serverConnected=false;$('srv-info').style.display='none';refreshImgBtn();return}
 fetch(infoBase()+'/info').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(d){
 setConn('ok','<i class="fa-solid fa-circle-check"></i> Connected');
 $('si-ver').querySelector('b').textContent='Expresii '+(d.version||'v?.?.?');
 $('si-cpu').querySelector('b').textContent=shortenCpu(d.cpu)||'Unknown CPU';
 $('si-gpu').querySelector('b').textContent=shortenGpu(d.gpu)||'Unknown GPU';
 $('si-ram').querySelector('b').textContent=(d.ram||'?')+' RAM';
-$('srv-info').style.display='flex'}).catch(function(e){console.error('Server info failed',e);
-setConn('err','<i class="fa-solid fa-triangle-exclamation"></i> Unable to reach server');$('srv-info').style.display='none'})}
+$('srv-info').style.display='flex';serverConnected=true;refreshImgBtn()}).catch(function(e){console.error('Server info failed',e);
+setConn('err','<i class="fa-solid fa-triangle-exclamation"></i> Unable to reach server');serverConnected=false;$('srv-info').style.display='none';refreshImgBtn()})}
 var infoDebounce;function pingServer(){setConn('wait','<span class="rspinner"></span> Connecting...');$('srv-info').style.display='none';loadServerInfo()}
 $('server-addr').addEventListener('input',function(){clearTimeout(infoDebounce);infoDebounce=setTimeout(pingServer,600)});
 setInterval(loadServerInfo,15000);
+/* --- Server painting state (mirrors Expresii Command Console /state) ---
+   GET /state -> {paperWidth,paperHeight,layerIndex,layerCount,wetness,brushSize,scratchiness} --- */
+function fmtF(v){var n=parseFloat(v);return isNaN(n)?'—':(Math.round(n*100)/100).toString()}
+function getServerState(){var btn=$('state-btn');btn.disabled=true;btn.innerHTML='<span class="rspinner"></span>';
+fetch(infoBase()+'/state').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(d){
+$('state-card').classList.add('show');
+$('st-paper').textContent=(d.paperWidth||'?')+'×'+(d.paperHeight||'?');
+$('st-layer').textContent=(d.layerIndex!=null?d.layerIndex:'?')+'/'+(d.layerCount!=null?d.layerCount:'?');
+$('st-wet').textContent=fmtF(d.wetness);
+$('st-bs').textContent=fmtF(d.brushSize);
+$('st-scr').textContent=fmtF(d.scratchiness);
+btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-rotate"></i> Get State'
+}).catch(function(e){console.error('State failed',e);
+$('state-card').classList.add('show');
+['st-paper','st-layer','st-wet','st-bs','st-scr'].forEach(function(id){$(id).textContent='N/A'});
+btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-rotate"></i> Get State';
+toast('Could not read server state','error')})}
+$('state-btn').onclick=getServerState;
 /* --- Send with client-side queue + server polling (mirrors Expresii Command Console) --- */
 var isRendering=false,commandQueue=[],currentRequestId=null,pollIntervalId=null,currentAddr='';
 function updateSendBtn(){var btn=$('send-btn');if(isRendering){var q=commandQueue.length;btn.classList.add('sending');btn.disabled=true;btn.innerHTML=q>0?'<i class="fa-solid fa-hourglass-half"></i> Rendering ('+q+' queued)':'<span class="rspinner"></span> Rendering';}else{btn.classList.remove('sending');btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-paper-plane"></i> Send to Server'}}
@@ -423,10 +466,12 @@ setTimeout(function(){setSS('')},5000);finishJob()}
    Reference: draw file to canvas -> PNG -> base64; POST /upload-image JSON
    { image: base64PNG, destination: int }  (-1 = Underlay, 0+ = layers) --- */
 var imgSelectedFile=null;
-function imgHandleSelect(ev){var f=ev.target.files&&ev.target.files[0];var btn=$('img-send-btn'),name=$('img-name'),thumb=$('img-thumb');
-if(f){imgSelectedFile=f;name.textContent=f.name;btn.disabled=false;var rd=new FileReader();rd.onload=function(e){thumb.src=e.target.result;thumb.style.display='block'};rd.readAsDataURL(f)}
-else{imgSelectedFile=null;name.textContent='No file selected';btn.disabled=true;thumb.src='';thumb.style.display='none'}}
+function imgHandleSelect(ev){var f=ev.target.files&&ev.target.files[0];var name=$('img-name'),thumb=$('img-thumb');
+if(f){imgSelectedFile=f;name.textContent=f.name;var rd=new FileReader();rd.onload=function(e){thumb.src=e.target.result;thumb.style.display='block'};rd.readAsDataURL(f)}
+else{imgSelectedFile=null;name.textContent='No file selected';thumb.src='';thumb.style.display='none'}
+refreshImgBtn()}
 function imgSendToEx(){var f=imgSelectedFile;if(!f){toast('Select an image first','error');return}
+if(!serverConnected){toast('Connect to a server first','error');return}
 var addr=$('server-addr').value.trim();if(!addr){toast('Enter server address','error');return}if(addr.indexOf(':')===-1)addr+=':9000';
 var dest=parseInt($('img-dest').value,10);var btn=$('img-send-btn');btn.disabled=true;btn.innerHTML='<span class="rspinner"></span> Uploading...';
 setSS('Uploading image to '+addr+'...','wait');
