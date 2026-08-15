@@ -246,7 +246,7 @@ select option.sep{color:var(--text3);font-style:italic;pointer-events:none}
 </section>
 <section class="ctrl-section" id="img-send-panel">
 <div class="section-head"><span class="ctrl-label"><i class="fa-solid fa-image" style="margin-right:.3rem;color:var(--accent2)"></i>Send Image to Expresii</span><span class="img-send-hint" id="img-send-hint" style="font-size:.8rem;color:var(--text3)"></span></div>
-<div class="img-send-card" style="margin-top:0;border:none;padding:0;background:transparent"><div class="img-send-row"><input type="file" id="img-file" class="img-send-file" accept="image/*"><button class="img-send-pick" id="img-pick"><i class="fa-solid fa-image"></i> Select Image</button><img id="img-thumb" class="img-send-thumb" alt=""><span class="img-send-name" id="img-name">No file selected</span><span class="img-send-dest"><label for="img-dest">Target</label><select id="img-dest" class="img-send-select"><option value="-1">Underlay</option><option value="0">Layer 0</option><option value="1">Layer 1</option><option value="2">Layer 2</option></select></span><button class="img-send-btn" id="img-send-btn" disabled><i class="fa-solid fa-upload"></i> Send Image</button></div></div>
+<div class="img-send-card" style="margin-top:0;border:none;padding:0;background:transparent"><div class="img-send-row"><input type="file" id="img-file" class="img-send-file" accept="image/*"><button class="img-send-pick" id="img-pick"><i class="fa-solid fa-image"></i> Select Image</button><img id="img-thumb" class="img-send-thumb" alt=""><span class="img-send-name" id="img-name">No file selected</span><span class="img-send-dest"><label for="img-dest">Target</label><select id="img-dest" class="img-send-select"><option value="-1">Underlay</option><option value="-2">Overlay</option><option value="0">Layer 0</option><option value="1">Layer 1</option><option value="2">Layer 2</option></select></span><button class="img-send-btn" id="img-send-btn" disabled><i class="fa-solid fa-upload"></i> Send Image</button></div></div>
 </section>
 </div>
 <script>
@@ -462,8 +462,9 @@ setTimeout(function(){setSS('')},5000);finishJob()}
  $('send-btn').addEventListener('click',sendToEx);
  $('server-addr').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();sendToEx()}});
  $('server-addr').addEventListener('change',function(){sSet(STOR+'server_addr',this.value.trim())});
-/* --- Send Image to Expresii (mirrors Expresii Command Console /upload-image) ---
-   Reference: draw file to canvas -> PNG -> base64; POST /upload-image JSON
+/* --- Send Image to Expresii (mirrors Expresii Command Console /upload-image, CORS-safe) ---
+   Expresii now requires multipart/form-data for configuring routes (no JSON preflight).
+   Draw file to canvas -> PNG -> base64; POST /upload-image FormData
    { image: base64PNG, destination: int }  (-1 = Underlay, 0+ = layers) --- */
 var imgSelectedFile=null;
 function imgHandleSelect(ev){var f=ev.target.files&&ev.target.files[0];var name=$('img-name'),thumb=$('img-thumb');
@@ -476,7 +477,8 @@ var addr=$('server-addr').value.trim();if(!addr){toast('Enter server address','e
 var dest=parseInt($('img-dest').value,10);var btn=$('img-send-btn');btn.disabled=true;btn.innerHTML='<span class="rspinner"></span> Uploading...';
 setSS('Uploading image to '+addr+'...','wait');
 var rd=new FileReader();rd.onload=function(e){var im=new Image();im.onload=function(){var cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext('2d').drawImage(im,0,0);var b64=cv.toDataURL('image/png').split(',')[1];
-fetch((location.host&&addr===location.host?'':'http://'+addr)+'/upload-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:b64,destination:dest})}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(d){if(d.status==='done'||d.error===undefined){setSS('Image applied \u2713','ok');toast('Image sent to '+(dest===-1?'Underlay':'Layer '+dest),'success')}else{throw new Error(d.error||'Upload failed')}}).catch(function(err){console.error('img upload',err);setSS('Image error: '+err.message,'err');toast('Image send failed','error')}).then(function(){btn.disabled=!!imgSelectedFile;btn.innerHTML='<i class=\"fa-solid fa-upload\"></i> Send Image'})};im.src=e.target.result};rd.readAsDataURL(f)}
+var fd=new FormData();fd.append('image',b64);fd.append('destination',dest);
+fetch((location.host&&addr===location.host?'':'http://'+addr)+'/upload-image',{method:'POST',body:fd}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(d){if(d.status==='done'||d.error===undefined){setSS('Image applied \u2713','ok');toast('Image sent to '+(dest===-1?'Underlay':dest===-2?'Overlay':'Layer '+dest),'success')}else{throw new Error(d.error||'Upload failed')}}).catch(function(err){console.error('img upload',err);setSS('Image error: '+err.message,'err');toast('Image send failed','error')}).then(function(){btn.disabled=!!imgSelectedFile;btn.innerHTML='<i class="fa-solid fa-upload"></i> Send Image'})};im.src=e.target.result};rd.readAsDataURL(f)}
 $('img-pick').onclick=function(){$('img-file').click()};
 $('img-file').onchange=imgHandleSelect;
 $('img-send-btn').onclick=imgSendToEx;
