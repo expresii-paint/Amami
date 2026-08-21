@@ -49,7 +49,7 @@ Line order / grammar
   # Expresii Stroke File v<version>           ; FIRST line: file version (e.g. v0.8)
   ' <Title>                                  ; OPTIONAL: title / filename
   # ...                                      ; other comments allowed
-  c                                          ; (optional) config block marker
+  c                                          ; clear the current layer
   B <brushSize>                              ; brush size (canvas units, default ~4)
   w <wetness>                                ; wetness level 0.01..1.00
   i <scratchiness>                           ; scratchiness 0.0..1.0
