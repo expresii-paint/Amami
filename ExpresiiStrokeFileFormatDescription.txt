@@ -1,108 +1,117 @@
-# Stroke File for a painting app called Expresii
-# Format: 
-# A single character for command, following by parameters separated by space 
-# Comments are lines with first character being '#'
-# 
-# ' for Title / filename. Format:
-# ' <Title>
-# Sets the name shown by Expresii for this stroke command set (and the default
-# filename when saving). The single-quote char is the command char; the text
-# after the single space is the title. Omit the line if no title is desired.
-# This line, if present, must come immediately after the '# Stroke File (...)'
-# comment and before any other command.
-# Example:
-# ' MyFirstDrawing
-# 
-# Commands:
-# 's' for Stroke Frames that defines the posture of the virtual brush. Format:
-# s x y z Tilt-Y Tilt-X Barrel-Rotation Pressure
-# Note: x y z are the coordinates of the base of the brush tuft. Tilt-Y Tilt-X Barrel-Rotation are in degrees. Pressure range [0 .. 1]
-# Tilt-Y: positive pointing towards North. # Tilt-X: positive pointing towards West.
-# Examples:
-s  -2.54733  -2.81821   0.03829 -33.00000 -28.00000   0.00000   0.00000 
-s  -2.41789  -2.73446  -0.00687 -33.00000 -28.00000   0.00000   0.15000 
-s  -2.39505  -2.72684  -0.04299 -33.00000 -28.00000   0.00000   0.26698 
-s  -2.38743  -2.72684  -0.07189 -33.00000 -28.00000   0.00000   0.28944 
-s  -2.37982  -2.72684  -0.09502 -33.00000 -28.00000   0.00000   0.31473 
-s  -2.37220  -2.71923  -0.11351 -33.00000 -28.00000   0.00000   0.35283 
-s  -2.35698  -2.71923  -0.12831 -33.00000 -28.00000   0.00000   0.39865 
-#
-# 'c' for Clearing the page. 
-# Examples:
-c
-#
-# 'C' for selecting a Color Profile (a.k.a. preset). Format:
-# C profile_index
-# Expresii ships several built-in paint color profiles. Selecting one makes
-# all following 'l' (Color Loading) commands assign their colors to THAT
-# profile. A gradient/tuft is built by: pick a profile with 'C', then load
-# its 9 brush-node colors with 'l' (node 0 = brush tip .. node 8 = root).
-# Do NOT confuse uppercase 'C' (profile select) with lowercase 'c' above
-# (clear page) — they are different commands, and sending 'c' inside a
-# color-loading sequence will clear the page instead of selecting a profile.
-# Example (select profile 8, then load a warm->white tuft gradient):
-C   8.00000 
-l 0 229 40 26 
-l 1 237 200 6 
-l 2 178 179 52 
-l 3 114 161 40 
-l 4 117 158 42 
-l 5 106 152 48 
-l 6 80 134 74 
-l 7 104 111 184 
-l 8 255 255 255 
-#
-# 'B' for Brush Size. Range [1 .. 7]
-Format:   
-# B size
-# Example:
-B   4.00000 
-#
-# 'w' for Brush Wetness. Range [0.01 .. 1.0]
-Format:   
-# w wetness
-# Sample wetness commands from Wetness Level 12 to Wetness Level 1
-w   1.00000 
-w   0.65000 
-w   0.40000 
-w   0.19000 
-w   0.15000 
-w   0.10000 
-w   0.09000 
-w   0.08000 
-w   0.06000 
-w   0.04000 
-w   0.03000 
-w   0.01000 
-#
-# 'l' for Color Loading. Format:   
-# l NodeIndex R G B
-# where NodeIndex is the node number. R G B are the RGB values of the color at that node.
-# (NOTE: the real app uses 3 color values R G B. The originally-documented 4th
-#  value A / alpha is not used by the stroke loader — include it at your own risk.)
-# Each virtual brush has 9 nodes along its length indexed from 0 to 8, going brush tip to brush root. R,G,B in range of [0 .. 255]
-# The 'l' colors are assigned to the Color Profile selected by the most recent 'C' command
-# (see 'C' above). Load all 9 nodes to define a tuft gradient; with a hard brush tilt the
-# gradient shows across the stroke WIDTH.
-# Examples:
-l 0 78 150 220 
-l 1 143 118 188 
-l 2 222 78 149 
-l 3 240 68 139 
-l 4 225 78 147 
-l 5 208 96 158 
-l 6 212 142 181 
-l 7 245 223 226 
-l 8 255 255 255 
-#
-# 'i' for Brush Scratchiness. Range [0.0 .. 1.0] Format:
-i   0.5
-#
-# 'L' for selecting the active Layer by index. Format:
-# L layer_index
-# layer_index 0 is the TOPMOST layer; 1 is the layer directly below it; 2 the
-# one below that, and so on (top-down). Indices < 0 or > (layer_count - 1) are
-# IGNORED (no-op). Select a layer before a 'c'/'B'/'w'/'i'/'s' sequence to paint
-# on it.
-# Example:
-L 0
+================================================================================
+XST (Expresii Stroke File) Format Description — for Amami Inker
+================================================================================
+
+An .XST file is a plain-text, line-oriented script. Each line is one command.
+Lines beginning with '#' are comments (ignored by Expresii, shown in editors).
+
+--------------------------------------------------------------------------------
+File version & coordinate convention
+--------------------------------------------------------------------------------
+
+The XST file version is specified by the FIRST line of the file, in this format:
+
+    # Expresii Stroke File v<version number>
+
+For example, in the line
+
+    # Expresii Stroke File v0.8
+
+the version is 0.8.
+
+  - From v0.8 onward, positive Y points UPWARD (matching the usual Cartesian /
+    screen convention).
+  - In earlier versions (before v0.8), positive Y points DOWNWARD.
+
+Always consult the version line to interpret Y coordinates correctly when
+reading or generating an .XST file.
+
+--------------------------------------------------------------------------------
+Line order / grammar
+--------------------------------------------------------------------------------
+
+  # Expresii Stroke File v<version>           ; FIRST line: file version (e.g. v0.8)
+  ' <Title>                                  ; OPTIONAL: title / filename
+  # ...                                      ; other comments allowed
+  c                                          ; (optional) config block marker
+  B <brushSize>                              ; brush size (canvas units, default ~4)
+  w <wetness>                                ; wetness level 0.01..1.00
+  i <scratchiness>                           ; scratchiness 0.0..1.0
+  l <idx> <r> <g> <b> <a>                    ; gradient node (9 nodes, idx 0..8)
+  basecolor <r> <g> <b>                      ; base background color for the paper (RGB bytes 0-255)
+  # End of Setup                             ; end of setup section
+  s <x> <y> <z> <pitch> <roll> <turn> <pressure>   ; stroke node (see below)
+
+--------------------------------------------------------------------------------
+The ' (single-quote) Title command
+--------------------------------------------------------------------------------
+
+Syntax:
+    ' <Title>
+
+Where <Title> is any non-quote text. There must be exactly ONE single quote
+character followed by a space, then the title text. This is the command
+character for the title.
+
+Examples:
+    ' MyFirstDrawing
+    ' horse.svg
+    ' logo_final
+
+This title is used by Expresii as the stroke-set name / filename. It is
+optional — if the line is absent, Expresii defaults to a generic name.
+
+Note: the title comes right after the version comment and before the
+configuration / stroke commands:
+
+    # Stroke File (Amami Inker v1.2.0)
+    ' MyFirstDrawing
+    c
+    B 4.00000
+    ...
+
+--------------------------------------------------------------------------------
+Stroke node 's' command
+--------------------------------------------------------------------------------
+
+Each node line:
+    s <x> <y> <z> <pitch> <roll> <turn> <pressure>
+
+  x         X position (canvas units, -extent..+extent)
+  y         Y position
+  z         Z position (layer / depth)
+  pitch     Tilt-Y in degrees. Positive points NORTH (up).
+  roll      Tilt-X in degrees. Positive points WEST (left).
+  turn      Turn / yaw in degrees. Positive points EAST (right).
+  pressure  0.0 (up) .. 1.0 (full press)
+
+Notes:
+  - Y-axis direction depends on the file version (see "File version & coordinate
+    convention" above): from v0.8 onward +Y points UP; in earlier versions +Y
+    points DOWN. Amami emits +Y UP directly (no flip) for v0.8+ files.
+  - Tilt-Y (pitch): +north / -south
+  - Tilt-X (roll):  +west   / -east
+  - Amami caps tilt at ±75 degrees (set via TILT_MAX) for nicer strokes.
+
+--------------------------------------------------------------------------------
+Wetness / scratchiness / brush commands
+--------------------------------------------------------------------------------
+
+  B <size>       Brush size in canvas units.
+  w <wetness>    Wetness level (Amami maps discrete 1..12 to 0.01..1.00).
+  i <scratch>    Scratchiness / texture 0.0..1.0.
+  l <idx> <r> <g> <b> <a>
+                 Gradient stop at index idx (0..8): RGBA, each 0..255.
+
+  basecolor <r> <g> <b>
+                 Base background color for the paper. r, g, b are RGB values in
+                 bytes (0-255 each). Sets the paper's background color. Place it
+                 in the setup block (before "# End of Setup").
+
+--------------------------------------------------------------------------------
+End of file
+--------------------------------------------------------------------------------
+
+There is no explicit end-of-file token; Expresii reads node lines until EOF.
+The setup section is closed by a "# End of Setup" comment, after which only
+'s' node lines follow.
