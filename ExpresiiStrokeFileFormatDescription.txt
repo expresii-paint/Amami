@@ -1,9 +1,11 @@
 ================================================================================
-XST (Expresii Stroke File) Format Description — for Amami Inker
+XST (Expresii Stroke File) Format Description
 ================================================================================
 
 An .XST file is a plain-text, line-oriented script. Each line is one command.
-Lines beginning with '#' are comments (ignored by Expresii, shown in editors).
+Lines beginning with '#' are comments and are ignored by Expresii — except the
+FIRST line of the file, which (when it matches "# Expresii Stroke File v<version>")
+specifies the XST file version (see "File version & coordinate convention" below).
 
 --------------------------------------------------------------------------------
 File version & coordinate convention
@@ -20,9 +22,22 @@ For example, in the line
 the version is 0.8. The .XST file format was updated to v0.8 starting with
 Expresii v2026.08.21.
 
+If a file does NOT contain an XST version specification (i.e. its first line is
+not "# Expresii Stroke File v<version>"), it is assumed to be the LATEST version.
+
   - From v0.8 onward, positive Y points UPWARD (matching the usual Cartesian /
     screen convention).
   - In earlier versions (before v0.8), positive Y points DOWNWARD.
+
+Coordinate axes (in XST stroke-node positions x, y, z):
+
+  - +X points to the RIGHT.
+  - +Y points UP (from v0.8 onward; DOWN in pre-v0.8 files — see above).
+  - +Z points UP from the paper surface (out of the page, toward the viewer).
+
+So the XST coordinate system is right-handed with Z as the "out of paper" axis:
+moving a stroke node to larger x shifts it right, larger y lifts it up (v0.8+),
+and larger z raises the brush tuft off the paper.
 
 Always consult the version line to interpret Y coordinates correctly when
 reading or generating an .XST file.
@@ -80,7 +95,8 @@ Each node line:
 
   x         X position (canvas units, -extent..+extent)
   y         Y position
-  z         Z position (layer / depth)
+  z         Z position of the brush cursor point; points UP from the paper plane.
+            Negative z means the cursor point is below the paper.
   pitch     Tilt-Y in degrees. Positive points NORTH (up).
   roll      Tilt-X in degrees. Positive points WEST (left).
   turn      Turn / yaw in degrees. Positive points EAST (right).
