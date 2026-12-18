@@ -306,7 +306,7 @@ Color commands
 
   a <type> <value>
       Color adjustment (float value, -1..1):
-        type 0 = adjust the color gradient
+        type 0 = adjust pigment amount
         type 1 = adjust saturation
         type 2 = adjust hue
         type 3 = shift the color gradient
