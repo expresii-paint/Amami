@@ -54,37 +54,15 @@ the LATEST version.
 Coordinate axes (in XST stroke-node positions x, y, z):
 
   - +X points to the RIGHT.
-  - +Y points UP (from v0.8 onward; DOWN in pre-v0.8 files — see below).
+  - +Y points UP (from v0.8 onward; DOWN in pre-v0.8 files).
   - +Z points UP from the paper surface (out of the page, toward the viewer).
 
 So the XST coordinate system is right-handed with Z as the "out of paper" axis:
 moving a stroke node to larger x shifts it right, larger y lifts it up (v0.8+),
 and larger z raises the brush tuft off the paper.
 
-Y direction / node order by file version:
-
-  - v0.8 and later:  positive Y points UPWARD (the usual Cartesian / screen
-                     convention). Stroke-node token order is x y z (see 's').
-                     Amami emits +Y UP directly (no flip) for v0.8+ files.
-  - v0.5 .. v0.7:    positive Y points DOWNWARD. Stroke-node token order is
-                     the same x y z form as v0.8+.
-  - before v0.5:     legacy files; positive Y points downward and stroke
-                     nodes use the older internal coordinate order. Loading
-                     and re-saving such a file converts it to the current
-                     format.
-
 Always consult the version line to interpret Y coordinates correctly when
 reading or generating an .XST file.
-
-Format version history (as documented in the Expresii source):
-
-  - v0.4   '#' comment lines added.
-  - v0.5   stroke positions saved in the user-friendly (x, y, z) order.
-  - v0.6   'L' (layer command) gained a first parameter 'type'
-           [0 = LayerSwap; 1 = LayerCycle]. (Current builds use the single
-           'L <layerIndex>' form described below.)
-  - v0.7   'i' (brush scratchiness) added; 'l' nodes may carry RGBA.
-  - v0.8   'basecolor' added; positive Y points upward.
 
 --------------------------------------------------------------------------------
 Line order / grammar (typical)
@@ -285,9 +263,7 @@ Layer & view commands
 --------------------------------------------------------------------------------
 
   L <layerIndex>
-      Select the active layer by integer index. (In format v0.6 this command
-      briefly used a leading 'type' parameter [0 = LayerSwap, 1 = LayerCycle];
-      current builds use the single-index form.)
+      Select the active layer by integer index.
 
   p <dx> <dy>
       Pan (translate) the CURRENT layer by the delta (dx, dy). Two special
@@ -329,7 +305,7 @@ Color commands
       loading. Added RGBA support in format v0.7.
 
   a <type> <value>
-      Color adjustment (float value):
+      Color adjustment (float value, -1..1):
         type 0 = adjust the color gradient
         type 1 = adjust saturation
         type 2 = adjust hue
