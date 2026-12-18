@@ -4,14 +4,40 @@ XST (Expresii Stroke File) Format Description
 
 An .XST file is a plain-text, line-oriented script. Each line is one command.
 Lines beginning with '#' are comments and are ignored by Expresii — except the
-FIRST line of the file, which (when it matches "# Expresii Stroke File v<version>")
-specifies the XST file version (see "File version & coordinate convention" below).
+FIRST line of the file, which is scanned for a version number of the form
+"v<digits>" and specifies the XST file version (see "File version & coordinate
+convention" below).
+
+Expresii parses the file line by line, in order: every recognized command is
+executed when playback reaches its line. There is no enforced section order —
+setup commands (brush, color, layer, ...) and stroke nodes ('s') may in
+principle appear anywhere; Expresii and companion generators such as Amami
+simply emit the setup block first and the stroke nodes after it.
+
+Parsing rules:
+
+  - Each line is trimmed. Tokens are separated by spaces; runs of spaces count
+    as a single separator.
+  - The first token of a line is the command; the remaining tokens are its
+    parameters.
+  - Command characters are CASE-SENSITIVE ('s' vs 'S', 'b' vs 'B', 'l' vs 'L',
+    'p' vs 'P', 'c' vs 'C', 'r' vs ... etc. — see the command table).
+  - Empty lines are ignored.
+  - Unrecognized command lines are silently ignored.
+  - Numbers are read as floats; a parameter that fails to parse counts as 0.
+    Where a command expects an integer (indices, color bytes, modes), the
+    value is rounded.
 
 --------------------------------------------------------------------------------
 File version & coordinate convention
 --------------------------------------------------------------------------------
 
-The XST file version is specified by the FIRST line of the file, in this format:
+The XST file version is taken from the FIRST line of the file. Expresii scans
+that line for a version number of the form
+
+    v<digits>[.<digits>]        (case-insensitive, e.g. "v0.8", "v1.2.0")
+
+The conventional first line written by Expresii is:
 
     # Expresii Stroke File v<version number>
 
@@ -22,41 +48,104 @@ For example, in the line
 the version is 0.8. The .XST file format was updated to v0.8 starting with
 Expresii v2026.08.21.
 
-If a file does NOT contain an XST version specification (i.e. its first line is
-not "# Expresii Stroke File v<version>"), it is assumed to be the LATEST version.
-
-  - From v0.8 onward, positive Y points UPWARD (matching the usual Cartesian /
-    screen convention).
-  - In earlier versions (before v0.8), positive Y points DOWNWARD.
+If the first line contains no version number at all, the file is assumed to be
+the LATEST version.
 
 Coordinate axes (in XST stroke-node positions x, y, z):
 
   - +X points to the RIGHT.
-  - +Y points UP (from v0.8 onward; DOWN in pre-v0.8 files — see above).
+  - +Y points UP (from v0.8 onward; DOWN in pre-v0.8 files — see below).
   - +Z points UP from the paper surface (out of the page, toward the viewer).
 
 So the XST coordinate system is right-handed with Z as the "out of paper" axis:
 moving a stroke node to larger x shifts it right, larger y lifts it up (v0.8+),
 and larger z raises the brush tuft off the paper.
 
+Y direction / node order by file version:
+
+  - v0.8 and later:  positive Y points UPWARD (the usual Cartesian / screen
+                     convention). Stroke-node token order is x y z (see 's').
+                     Amami emits +Y UP directly (no flip) for v0.8+ files.
+  - v0.5 .. v0.7:    positive Y points DOWNWARD. Stroke-node token order is
+                     the same x y z form as v0.8+.
+  - before v0.5:     legacy files; positive Y points downward and stroke
+                     nodes use the older internal coordinate order. Loading
+                     and re-saving such a file converts it to the current
+                     format.
+
 Always consult the version line to interpret Y coordinates correctly when
 reading or generating an .XST file.
 
+Format version history (as documented in the Expresii source):
+
+  - v0.4   '#' comment lines added.
+  - v0.5   stroke positions saved in the user-friendly (x, y, z) order.
+  - v0.6   'L' (layer command) gained a first parameter 'type'
+           [0 = LayerSwap; 1 = LayerCycle]. (Current builds use the single
+           'L <layerIndex>' form described below.)
+  - v0.7   'i' (brush scratchiness) added; 'l' nodes may carry RGBA.
+  - v0.8   'basecolor' added; positive Y points upward.
+
 --------------------------------------------------------------------------------
-Line order / grammar
+Line order / grammar (typical)
 --------------------------------------------------------------------------------
 
-  # Expresii Stroke File v<version>           ; FIRST line: file version (e.g. v0.8)
-  ' <Title>                                  ; OPTIONAL: title / filename
-  # ...                                      ; other comments allowed
-  c                                          ; clear the current layer
-  B <brushSize>                              ; brush size (canvas units, default ~4)
-  w <wetness>                                ; wetness level 0.01..1.00
-  i <scratchiness>                           ; scratchiness 0.0..1.0
-  l <idx> <r> <g> <b> <a>                    ; gradient node (9 nodes, idx 0..8)
-  basecolor <r> <g> <b>                      ; base background color for the paper (RGB bytes 0-255)
-  # End of Setup                             ; end of setup section
-  s <x> <y> <z> <pitch> <roll> <turn> <pressure>   ; stroke node (see below)
+  # Expresii Stroke File v0.8                     ; FIRST line: file version
+  ' <Title>                                       ; OPTIONAL: title / filename
+  # ...                                           ; other comments allowed
+  c                                               ; clear the current layer
+  B <brushSize>                                   ; brush size (canvas units)
+  w <wetness>                                     ; wetness level 0..1
+  i <scratchiness>                                ; scratchiness 0..1
+  l <idx> <r> <g> <b> [<a>]                       ; color-loading gradient node
+  basecolor <r> <g> <b>                           ; paper base color (RGB 0-255)
+  # End of Setup                                  ; convention only — see below
+  s <x> <y> <z> <pitch> <roll> <turn> <pressure>  ; stroke node (repeated)
+
+Note: "# End of Setup" is NOT a parser token — it is an ordinary comment used
+by generators as a visual separator between the setup block and the stroke
+data. Every recognized command line is executed in file order, wherever it
+appears.
+
+--------------------------------------------------------------------------------
+Complete command reference
+--------------------------------------------------------------------------------
+
+Command    Parameters                       Meaning
+---------  -------------------------------  --------------------------------
+#          <any text>                       Comment; ignored (the first line
+                                            is scanned for the file version)
+'          <title>                          Set the stroke-set title/filename
+s          x y z pitch roll turn pressure   Stroke node (see below)
+b          <30 floats>                      Brush tuft-skeleton configuration
+c          (none)                           Clear the current layer
+u          (none)                           Undo
+r          (none)                           Redo
+S          (none)                           Straighten the brush
+w          <wetness>                        Master wetness, 0..1
+B          <size>                           Brush size, canvas units (int)
+T          <profileIndex>                   Brush type / profile (int)
+C          <presetIndex>                    Color preset / profile (int)
+L          <layerIndex>                     Select the active layer (int)
+e          <mode>                           Eraser: 0=off, 1=erase, 2=rub
+f          <stiffness>                      Brush stiffness (float)
+i          <scratchiness>                   Brush scratchiness / feibai, 0..1
+k          <mode>                           Area lock: 0=none, 1=lock wet
+                                            area, 2=lock stroke alpha
+h          <mode> <value>                   Brush mode (see below)
+m          <action>                         Paper moisture: -2=dry completely,
+                                            -1=dry, 1=rewet strokes,
+                                            2=wet whole paper
+p          <dx> <dy>                        Pan the current layer
+P          <dx> <dy>                        Pan ALL layers
+x          <dx> <dy>                        Shift the paper texture
+t          <nx> <ny>                        Paper tilt / moisture gravity,
+                                            each clamped to [-1..1]
+a          <type> <value>                   Color adjustment (see below)
+d          <type> <value>                   Deposition parameter (see below)
+l          <node> <r> <g> <b> [<a>]         Set a color-loading gradient node
+basecolor  <r> <g> <b>                      Paper base/background color,
+                                            RGB bytes 0-255
 
 --------------------------------------------------------------------------------
 The ' (single-quote) Title command
@@ -67,20 +156,22 @@ Syntax:
 
 Where <Title> is any non-quote text. There must be exactly ONE single quote
 character followed by a space, then the title text. This is the command
-character for the title.
+character for the title. The parser strips the leading quote character and
+uses the trimmed remainder as the title.
 
 Examples:
     ' MyFirstDrawing
     ' horse.svg
     ' logo_final
 
-This title is used by Expresii as the stroke-set name / filename. It is
-optional — if the line is absent, Expresii defaults to a generic name.
+This title is used by Expresii as the stroke-set name / filename (it is also
+offered as the default name when the loaded set is re-saved). It is optional —
+if the line is absent, Expresii defaults to a generic name.
 
 Note: the title comes right after the version comment and before the
 configuration / stroke commands:
 
-    # Stroke File (Amami Inker v1.2.0)
+    # Expresii Stroke File v0.8
     ' MyFirstDrawing
     c
     B 4.00000
@@ -93,42 +184,210 @@ Stroke node 's' command
 Each node line:
     s <x> <y> <z> <pitch> <roll> <turn> <pressure>
 
+The line must carry all 8 tokens: the command 's' plus the 7 values below.
+
   x         X position (canvas units, -extent..+extent)
   y         Y position
-  z         Z position of the brush cursor point; points UP from the paper plane.
-            Negative z means the cursor point is below the paper.
+  z         Z position of the brush cursor point; points UP from the paper
+            plane. Negative z means the cursor point is below the paper.
   pitch     Tilt-Y in degrees. Positive points NORTH (up).
   roll      Tilt-X in degrees. Positive points WEST (left).
   turn      Turn / yaw in degrees. Positive points EAST (right).
   pressure  0.0 (up) .. 1.0 (full press)
 
+Stroke up/down semantics:
+
+  - pressure > 0 means the brush is DOWN (depositing paint);
+    pressure = 0 means the brush is UP (in the air).
+  - Expresii delimits strokes at pressure transitions, so end each stroke with
+    a pressure-0 node, as Expresii's own recorder does (it collapses hover
+    frames and keeps a single pressure-0 frame at each lift/touch boundary).
+
 Notes:
-  - Y-axis direction depends on the file version (see "File version & coordinate
-    convention" above): from v0.8 onward +Y points UP; in earlier versions +Y
-    points DOWN. Amami emits +Y UP directly (no flip) for v0.8+ files.
+  - Y-axis direction depends on the file version (see "File version &
+    coordinate convention" above): from v0.8 onward +Y points UP; in earlier
+    versions +Y points DOWN. Amami emits +Y UP directly (no flip) for v0.8+
+    files.
   - Tilt-Y (pitch): +north / -south
   - Tilt-X (roll):  +west   / -east
   - Amami caps tilt at ±75 degrees (set via TILT_MAX) for nicer strokes.
 
 --------------------------------------------------------------------------------
-Wetness / scratchiness / brush commands
+Brush configuration 'b' command
 --------------------------------------------------------------------------------
 
-  B <size>       Brush size in canvas units.
-  w <wetness>    Wetness level (Amami maps discrete 1..12 to 0.01..1.00).
-  i <scratch>    Scratchiness / texture 0.0..1.0.
-  l <idx> <r> <g> <b> <a>
-                 Gradient stop at index idx (0..8): RGBA, each 0..255.
+Syntax:
+    b <30 floats>
+
+Expresii emits 'b' lines while recording whenever the brush tuft skeleton is
+captured. The 30 values describe the skeleton's internal shape configuration:
+6 spine nodes, 5 values each, in this order per node:
+
+    bend angle, turn angle, lateral-line angle,
+    left lateral-node delta length, right lateral-node delta length
+
+These are raw simulation values (unitless floats — the "angles" are not
+degrees). They are normally produced by Expresii's recording rather than
+written by hand; replaying them restores the brush's internal shape state.
+
+--------------------------------------------------------------------------------
+Editing commands: 'c', 'u', 'r', 'S'
+--------------------------------------------------------------------------------
+
+  c   Clear the current layer (no parameters).
+  u   Undo (no parameters).
+  r   Redo (no parameters).
+  S   Straighten the brush — resets the tuft's accumulated bend (no
+      parameters). Uppercase 'S'; distinct from stroke node 's'.
+
+--------------------------------------------------------------------------------
+Brush & tool commands
+--------------------------------------------------------------------------------
+
+  w <wetness>
+      Master wetness level, 0..1 (float). Amami maps its discrete levels
+      1..12 to 0.01..1.00.
+
+  B <size>
+      Brush size in canvas units (rounded to an integer). Typical default ~4.
+
+  T <profileIndex>
+      Brush type / profile: selects the current brush profile by integer
+      index.
+
+  e <mode>
+      Eraser control mode:
+        0 = off
+        1 = erase
+        2 = rub
+
+  f <stiffness>
+      Brush stiffness (float).
+
+  i <scratchiness>
+      Brush scratchiness / feibai (dry-brush) texture, 0..1 (float).
+      Added in format v0.7.
+
+  k <mode>
+      Area lock mode:
+        0 = no lock
+        1 = lock wet area
+        2 = lock stroke alpha
+
+  h <mode> <value>
+      Brush mode plus a mode-specific value:
+        mode 0 = eraser            (value ignored)
+        mode 1 = tip only          (value ignored)
+        mode 2 = sprayer           (value ignored)
+        mode 3 = pigment adjuster  (value: 0 = off, 1 = lighten, 2 = darken)
+        mode 4 = pusher            (value: 1 = engage, 0 = disengage)
+      In the current build, modes 0-2 are accepted but have no effect.
+
+--------------------------------------------------------------------------------
+Layer & view commands
+--------------------------------------------------------------------------------
+
+  L <layerIndex>
+      Select the active layer by integer index. (In format v0.6 this command
+      briefly used a leading 'type' parameter [0 = LayerSwap, 1 = LayerCycle];
+      current builds use the single-index form.)
+
+  p <dx> <dy>
+      Pan (translate) the CURRENT layer by the delta (dx, dy). Two special
+      delta pairs are gesture markers rather than movements:
+        (100, 0) = translation BEGIN
+        (0, 100) = translation END
+
+  P <dx> <dy>
+      Same as 'p' but applied to ALL layers, with the same (100, 0) /
+      (0, 100) markers. Uppercase 'P'.
+
+  x <dx> <dy>
+      Shift the paper texture pattern by the offset (dx, dy).
+
+  t <nx> <ny>
+      Paper surface tilt: sets the gravity direction that drives moisture
+      flow across the paper (the same control as dragging the moisture
+      thumbnail). Each component is clamped to [-1..1]; (0, 0) makes the
+      surface level.
+
+--------------------------------------------------------------------------------
+Color commands
+--------------------------------------------------------------------------------
+
+  C <presetIndex>
+      Color preset / profile: selects the current color profile by integer
+      index.
+
+  l <nodeIndex> <r> <g> <b> [<alpha>]
+      Set one node (stop) of the color-loading gradient (the brush's ink
+      gradient):
+        nodeIndex  0-based stop index into the current gradient; must be
+                   within the gradient's stop count (the default profile's
+                   gradient has 9 stops, idx 0..8).
+        r g b      color bytes, 0..255 each.
+        alpha      optional byte, 0..255; defaults to 255 when omitted.
+                   Expresii's own writer emits the form WITHOUT alpha.
+      Setting the LAST stop's color regenerates the applied gradient / brush
+      loading. Added RGBA support in format v0.7.
+
+  a <type> <value>
+      Color adjustment (float value):
+        type 0 = adjust the color gradient
+        type 1 = adjust saturation
+        type 2 = adjust hue
+        type 3 = shift the color gradient
+
+  d <type> <value>
+      Deposition parameter (float value):
+        type 0 = deposition blend amount
+        type 1 = color deposit amount on saturated paper
 
   basecolor <r> <g> <b>
-                 Base background color for the paper. r, g, b are RGB values in
-                 bytes (0-255 each). Sets the paper's background color. Place it
-                 in the setup block (before "# End of Setup").
+      Base background color for the paper. r, g, b are RGB values in bytes
+      (0-255 each). Sets the paper's background color. Added in format v0.8.
+      Place it in the setup block (before "# End of Setup").
+
+--------------------------------------------------------------------------------
+Paper moisture command 'm'
+--------------------------------------------------------------------------------
+
+  m <action>
+      Paper moisture action (integer):
+        -2 = dry the paper completely
+        -1 = dry (partial dry, as the dry button)
+         1 = rewet the strokes
+         2 = wet the whole paper
 
 --------------------------------------------------------------------------------
 End of file
 --------------------------------------------------------------------------------
 
-There is no explicit end-of-file token; Expresii reads node lines until EOF.
-The setup section is closed by a "# End of Setup" comment, after which only
-'s' node lines follow.
+There is no explicit end-of-file token; Expresii reads command lines until EOF.
+By convention the setup section is closed by a "# End of Setup" comment, after
+which only 's' node lines follow — but the parser treats that comment as an
+ordinary comment and executes whatever recognized commands appear, in order.
+
+--------------------------------------------------------------------------------
+Implementation notes
+--------------------------------------------------------------------------------
+
+  - A typical Expresii-written file begins with this header block:
+
+        # Expresii Stroke File v0.8
+        # Record time: <date time>
+        # Format:
+        # Stroke "s" [x y z Pitch Roll Turn Pressure]
+        # Color Loading "l" [Node# R G B]
+
+    All of these are comments; only the first line's "v<digits>" is used.
+
+  - Playback caveat for 'S' and 'P': both commands are recognized and stored
+    when a file is loaded, but the current Expresii playback loop does not
+    re-execute them from a loaded file (they are recorded during live
+    gestures for completeness). Emitting them is harmless but has no replay
+    effect in the current build.
+
+  - Expresii can also package the same content as an .XPT file: a zip archive
+    containing the .XST plus the application's settings files. The text format
+    inside is identical to .XST.
