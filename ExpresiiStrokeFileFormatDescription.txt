@@ -20,8 +20,8 @@ Parsing rules:
     as a single separator.
   - The first token of a line is the command; the remaining tokens are its
     parameters.
-  - Command characters are CASE-SENSITIVE ('s' vs 'S', 'b' vs 'B', 'l' vs 'L',
-    'p' vs 'P', 'c' vs 'C', 'r' vs ... etc. — see the command table).
+  - Command characters are CASE-SENSITIVE ('b' vs 'B', 'l' vs 'L', 'p' vs 'P',
+    'c' vs 'C', 't' vs 'T' — see the command table).
   - Empty lines are ignored.
   - Unrecognized command lines are silently ignored.
   - Numbers are read as floats; a parameter that fails to parse counts as 0.
@@ -121,7 +121,6 @@ b          <30 floats>                      Brush tuft-skeleton configuration
 c          (none)                           Clear the current layer
 u          (none)                           Undo
 r          (none)                           Redo
-S          (none)                           Straighten the brush
 w          <wetness>                        Master wetness, 0..1
 B          <size>                           Brush size, canvas units (int)
 T          <profileIndex>                   Brush type / profile (int)
@@ -231,14 +230,12 @@ degrees). They are normally produced by Expresii's recording rather than
 written by hand; replaying them restores the brush's internal shape state.
 
 --------------------------------------------------------------------------------
-Editing commands: 'c', 'u', 'r', 'S'
+Editing commands: 'c', 'u', 'r'
 --------------------------------------------------------------------------------
 
   c   Clear the current layer (no parameters).
   u   Undo (no parameters).
   r   Redo (no parameters).
-  S   Straighten the brush — resets the tuft's accumulated bend (no
-      parameters). Uppercase 'S'; distinct from stroke node 's'.
 
 --------------------------------------------------------------------------------
 Brush & tool commands
@@ -382,11 +379,11 @@ Implementation notes
 
     All of these are comments; only the first line's "v<digits>" is used.
 
-  - Playback caveat for 'S' and 'P': both commands are recognized and stored
-    when a file is loaded, but the current Expresii playback loop does not
-    re-execute them from a loaded file (they are recorded during live
-    gestures for completeness). Emitting them is harmless but has no replay
-    effect in the current build.
+  - Playback caveat for 'P': 'P' is recognized and stored when a file is
+    loaded, but the current Expresii playback loop does not re-execute it
+    from a loaded file (it is recorded during live gestures for
+    completeness). Emitting it is harmless but has no replay effect in the
+    current build.
 
   - Expresii can also package the same content as an .XPT file: a zip archive
     containing the .XST plus the application's settings files. The text format
